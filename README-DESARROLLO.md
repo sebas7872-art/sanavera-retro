@@ -25,9 +25,12 @@ El joystick virtual manda las direcciones del pad (arriba, abajo, izquierda, der
 - Master System: 1, 2 y Pausa.
 - Mega Drive: X Y Z / A B C, más Mode y Start. La asignación sigue el mapa RetroPad de Genesis Plus GX (el mismo que ya usaban A, B y C).
 - SNES: X, Y, A, B, L, R, Select, Start.
+- En PlayStation podés acercar R1 a la ✕. Desde R1, deslizá hacia ✕ para pulsar los dos. Volvé a R1 para soltar únicamente ✕ y repetir el disparo.
 - Arcade: botones 1 a 6, Ficha y 1P. Se puede dejar visibles 2, 3, 4 o 6, y cambiar entre el mapa clásico (1=B, 2=A, 3=Y…) y el alterno (1=B, 2=Y, 3=A…). Se recuerda en `sanavera.arcade`.
 
 El botón Pantalla completa incluye el mando. Abrir Mando pausa la partida. Los dedos, el teclado y los turbos liberan sus entradas al cambiar de vista.
+
+En el menú ☰, elegí **Mover botones** y arrastrá cualquier botón o la cruceta. Volvé al menú y tocá **Guardar**. El navegador recuerda las posiciones por consola y por orientación. **Restablecer** recupera la distribución original de la orientación actual. **Descartar cambios** vuelve al último diseño guardado.
 
 ## Archivos de PlayStation
 

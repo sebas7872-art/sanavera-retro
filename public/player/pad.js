@@ -1,3 +1,5 @@
+import { controlAt } from "./layout.js";
+
 const meta = [
   ["Select", 2],
   ["Start", 3],
@@ -115,17 +117,42 @@ export function heldInputs(send) {
   };
 }
 
-// A thumb that begins on B rolls along a short corridor toward A.
-// Different thresholds when returning to B keep a wavering contact from bouncing A.
-export function rollButtons(x, y, b, a, wasJumping) {
-  const dx = a.x - b.x,
-    dy = a.y - b.y,
-    length2 = dx * dx + dy * dy;
-  if (!length2) return [];
-  const along = ((x - b.x) * dx + (y - b.y) * dy) / length2;
-  const t = Math.max(0, Math.min(1, along));
-  if (Math.hypot(x - b.x - t * dx, y - b.y - t * dy) > b.radius * 1.14) return [];
-  return along >= (wasJumping ? 0.42 : 0.64) ? [0, 8] : [0];
+// A thumb owns its first button until it lifts. A short roll can add a nearby
+// face button, then release just that button on the way back to the starting pad.
+export function rollTarget(point, anchor, targets, previous, contact = 0) {
+  let best = null;
+  let bestScore = Infinity;
+  const tolerance = Math.max(3, Math.min(9, contact));
+  for (const target of targets) {
+    const dx = target.x - anchor.x;
+    const dy = target.y - anchor.y;
+    const gap = Math.hypot(dx, dy);
+    if (gap < 1) continue;
+    const held = target.key === previous;
+    const distance = Math.hypot(point.x - target.x, point.y - target.y);
+    const near = gap <= (anchor.radius + target.radius) * 1.55 + 5;
+    if (near) {
+      const x = point.x - anchor.x,
+        y = point.y - anchor.y;
+      const along = (x * dx + y * dy) / gap;
+      const across = Math.abs(x * dy - y * dx) / gap;
+      const pressAt = Math.min(gap * 0.55, anchor.radius * 0.88);
+      const width = Math.max(anchor.radius, target.radius) + tolerance;
+      if (
+        along < pressAt * (held ? 0.5 : 1) ||
+        along > gap + target.radius + tolerance ||
+        across > width ||
+        (!held && across > along * 0.9 + tolerance)
+      )
+        continue;
+    } else if (distance > target.radius + (held ? tolerance : 0)) continue;
+    const score = (distance - (held ? tolerance : 0)) / target.radius;
+    if (score < bestScore) {
+      best = target.key;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 const keys = {
@@ -149,7 +176,11 @@ const keys = {
 };
 function center(element) {
   const box = element.getBoundingClientRect();
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2, radius: box.width / 2 };
+  return {
+    x: box.left + box.width / 2,
+    y: box.top + box.height / 2,
+    radius: Math.min(box.width, box.height) / 2,
+  };
 }
 
 export function mountPad(deck, system, send, enabled) {
@@ -222,6 +253,11 @@ export function mountPad(deck, system, send, enabled) {
         button("A turbo", 8, "turbo"),
         button("A+B", 0, "combo"),
       );
+    for (const group of [faces, deck.querySelector(".meta"), shoulders, extra]) {
+      [...group.children].forEach((el, i) => {
+        el.dataset.control = group.classList[0] + "-" + (i + 1);
+      });
+    }
     buttons = [...deck.querySelectorAll("[data-input]")];
   }
   function moveStick(event, p) {
@@ -240,22 +276,32 @@ export function mountPad(deck, system, send, enabled) {
   }
   function move(event, p) {
     if (p.origin === stick) moveStick(event, p);
-    else if (p.roll) {
-      const ids = rollButtons(event.clientX, event.clientY, p.b, p.a, p.jump);
-      p.jump = ids.includes(8);
-      inputs.update(event.pointerId, ids);
+    else if (p.targets) {
+      const point = { x: event.clientX, y: event.clientY };
+      // Ignore the slight movement reported by Android as a thumb settles on glass.
+      if (!p.rolled && Math.hypot(point.x - p.start.x, point.y - p.start.y) < 5) return;
+      p.rolled = true;
+      p.secondary = rollTarget(
+        point,
+        p.center,
+        p.targets,
+        p.secondary,
+        Math.max(event.width, event.height) / 2,
+      );
+      inputs.update(event.pointerId, p.secondary === null ? [p.key] : [p.key, p.secondary]);
     } else if (p.origin.parentElement === faces) {
-      const target = document
-        .elementFromPoint(event.clientX, event.clientY)
-        ?.closest(".faces [data-input]");
-      inputs.update(event.pointerId, target ? [Number(target.dataset.input)] : []);
+      const target = controlAt(event, deck);
+      inputs.update(
+        event.pointerId,
+        target?.parentElement === faces ? [Number(target.dataset.input)] : [],
+      );
     }
     paint();
   }
   deck.addEventListener("pointerdown", (event) => {
-    const origin = event.target.closest("[data-input], .stick");
-    if (!origin || !enabled() || event.button !== 0 || (origin === stick && stickOwner !== null))
-      return;
+    if (!enabled() || event.button !== 0) return;
+    const origin = controlAt(event, deck);
+    if (!origin || (origin === stick && stickOwner !== null)) return;
     event.preventDefault();
     const id = event.pointerId,
       p = { origin };
@@ -268,10 +314,16 @@ export function mountPad(deck, system, send, enabled) {
     } else {
       const index = Number(origin.dataset.input);
       inputs.update(id, origin.dataset.kind === "combo" ? [0, 8] : [index]);
-      if (system === "nes" && origin === b) {
-        p.roll = true;
-        p.b = center(b);
-        p.a = center(a);
+      const nesRun = system === "nes" && origin === b;
+      if (nesRun || (system === "ps1" && origin.parentElement.classList.contains("shoulders"))) {
+        p.key = index;
+        p.center = center(origin);
+        p.start = { x: event.clientX, y: event.clientY };
+        p.targets = (nesRun ? [a] : [...faces.children]).map((el) => ({
+          ...center(el),
+          key: Number(el.dataset.input),
+        }));
+        p.secondary = null;
       }
       if (origin.dataset.kind === "turbo") {
         let active = true;

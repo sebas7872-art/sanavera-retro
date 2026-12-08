@@ -42,6 +42,7 @@ a {
 button,
 a {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 button,
 select,
@@ -185,6 +186,33 @@ button:disabled {
 }
 #stage.playing .identity {
   display: none;
+}
+#layout-bounds {
+  position: absolute;
+  inset: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right))
+    max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+#stage.editing #screen {
+  opacity: 0.66;
+}
+#stage.editing #settings {
+  color: #ffdc9f;
+  border-color: #e9b65d;
+  background: #382d1e;
+}
+#stage.editing #settings .tool-text {
+  display: inline;
+}
+#stage.editing [data-control] {
+  cursor: grab;
+  outline: 1px dashed #ffd894c9;
+  outline-offset: 2px;
+}
+#stage.editing .dragging {
+  cursor: grabbing;
+  outline: 2px solid #ffca70;
+  background-color: #695132;
 }
 #deck {
   --face: clamp(58px, 18vmin, 90px);
@@ -529,6 +557,33 @@ dialog {
 dialog::backdrop {
   background: #09090bcc;
 }
+#options {
+  position: fixed;
+  inset: calc(var(--top) + 48px) var(--right) auto auto;
+  margin: 0;
+  width: min(360px, calc(100% - var(--left) - var(--right)));
+  max-height: calc(100% - var(--top) - 50px - var(--bottom));
+  padding: 12px 16px;
+}
+#stage.editing #options {
+  width: min(242px, calc(100% - var(--left) - var(--right)));
+}
+#options::backdrop {
+  background: #0a090b79;
+}
+.menu-action {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  margin-top: 6px;
+  border-color: #746857;
+  background: #302c27;
+  font-weight: 650;
+}
+#save-layout {
+  margin-top: 6px;
+}
 .dismiss {
   min-width: 44px;
   min-height: 44px;
@@ -611,7 +666,7 @@ input[type="checkbox"] {
   }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  #stage.playing .tool:not(#fullscreen) .tool-text {
+  #stage.playing:not(.editing) .tool:not(#fullscreen) .tool-text {
     display: none;
   }
   #tools {
