@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -24,6 +24,8 @@ if (existsSync(nestedIndex)) {
 for (const file of ["player.html", "logo.jpg", "favicon.svg", "favicon-32.png"]) {
   copyFileSync(join(root, "public", file), join(out, file));
 }
+
+cpSync(join(root, "public", "player"), join(out, "player"), { recursive: true });
 
 const guide = [
   "COMO PUBLICAR SANAVERA RETRO EN GITHUB PAGES",

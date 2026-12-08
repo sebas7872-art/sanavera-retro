@@ -13,9 +13,9 @@ export const Route = createRootRoute({
       { title: APP_NAME },
       {
         name: "description",
-        content: "Sanavera Retro: catálogo de Internet Archive para jugar NES, Mega Drive, Master System, SNES y arcade en el navegador.",
+        content: "Jugá con el mando táctil de Sanavera Retro. Elegí un juego de la sala o abrí un archivo de tu teléfono.",
       },
-      { name: "theme-color", content: "#14120e" },
+      { name: "theme-color", content: "#141416" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
