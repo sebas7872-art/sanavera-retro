@@ -1,5 +1,6 @@
 import { accepts, biosPath, prepareLocal, systems } from "./discs.js";
 import { arcadeSettings, mountPad } from "./pad.js";
+import { mountLayout } from "./layout.js";
 
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -54,18 +55,20 @@ let selection = [],
 let arcade = arcadeSettings(read("sanavera.arcade", {}));
 let extras = read("sanavera.nesExtras", false) === true;
 const deck = $("deck");
+const layout = mountLayout(deck, $("layout-bounds"), $("tools"), id);
 const pad = mountPad(
   deck,
   id,
   (key, down) => {
     if (started) window.EJS_emulator?.gameManager?.simulateInput(0, key, down ? 1 : 0);
   },
-  () => started && !options.open && !document.hidden,
+  () => started && !layout.editing && !options.open && !document.hidden,
 );
 function drawPad() {
   pad.render(arcade, extras);
-  deck.hidden = !started || !$("visible").checked;
+  deck.hidden = !started || (!layout.editing && !$("visible").checked);
   stage.classList.toggle("pad-hidden", deck.hidden);
+  layout.refresh();
 }
 $("count").value = String(arcade.count);
 $("map").value = arcade.map;
@@ -75,9 +78,11 @@ $("arcade-options").hidden = id !== "arcade";
 $("tip").textContent =
   id === "nes"
     ? "Para correr y saltar, mantené B, deslizá el pulgar hacia A y volvé a B. Podés repetir el salto sin levantar el dedo."
-    : id === "arcade"
-      ? "Primero tocá Ficha y después Inicio 1P. La acción de cada botón depende del juego."
-      : "Usá la cruceta para moverte en ocho direcciones. Podés mantener varios botones a la vez.";
+    : id === "ps1"
+      ? "Si el juego usa R1 y ✕ juntos, acercalos en Mover botones. Desde R1, deslizá hacia ✕ y volvé para repetir."
+      : id === "arcade"
+        ? "Primero tocá Ficha y después Inicio 1P. La acción de cada botón depende del juego."
+        : "Usá la cruceta para moverte en ocho direcciones. Podés mantener varios botones a la vez.";
 for (const el of [$("count"), $("map")])
   el.onchange = () => {
     arcade = arcadeSettings({ count: Number($("count").value), map: $("map").value });
@@ -95,15 +100,77 @@ $("sound").onchange = () => {
   window.EJS_emulator.muted = muted;
   window.EJS_emulator.setVolume(muted ? 0 : 0.85);
 };
-$("settings").onclick = () => {
+// Mobile browsers sometimes suppress the compatibility click just after a drag.
+// Handle the touch directly and keep normal click activation for mouse and keyboard.
+function toolAction(button, action) {
+  button.onclick = action;
+  button.addEventListener(
+    "touchend",
+    (event) => {
+      const touch = event.changedTouches[0];
+      if (!button.contains(document.elementFromPoint(touch.clientX, touch.clientY))) return;
+      event.preventDefault();
+      action();
+    },
+    { passive: false },
+  );
+}
+toolAction($("settings"), () => {
+  if (options.open) return;
   pad.releaseAll();
-  resumeAfterOptions = started && !window.EJS_emulator.paused;
-  if (resumeAfterOptions) window.EJS_emulator.pause();
+  if (!layout.editing) {
+    resumeAfterOptions = started && !window.EJS_emulator.paused;
+    if (resumeAfterOptions) window.EJS_emulator.pause();
+  }
+  $("settings").setAttribute("aria-expanded", "true");
   options.showModal();
-};
+});
 $("close").onclick = $("resume").onclick = () => options.close();
+function editUI() {
+  const editing = layout.editing;
+  stage.classList.toggle("editing", editing);
+  $("screen").inert = editing;
+  $("play-options").hidden = editing;
+  $("edit-options").hidden = !editing;
+  $("menu-label").textContent = editing ? "Editar" : "Mando";
+  $("menu-title").textContent = editing ? "Editar mando" : "Mando";
+  $("close").setAttribute("aria-label", editing ? "Seguir moviendo botones" : "Volver al juego");
+  $("settings").setAttribute("aria-label", editing ? "Opciones de edición" : "Opciones del mando");
+  drawPad();
+}
+$("move-buttons").onclick = () => {
+  pad.releaseAll();
+  layout.begin();
+  editUI();
+  options.close();
+  notice("Arrastrá los controles. Volvé al menú ☰ para guardar.");
+};
+$("reset-layout").onclick = () => {
+  layout.reset();
+  options.close();
+  notice("Volvieron a su lugar original. Tocá Guardar para conservarlo.");
+};
+function finishEdit(save) {
+  const persisted = layout.finish(save);
+  editUI();
+  options.close();
+  notice(
+    save
+      ? persisted
+        ? "Mando guardado"
+        : "Mando aplicado solo para esta sesión"
+      : "Cambios descartados",
+  );
+}
+$("save-layout").onclick = () => finishEdit(true);
+$("discard-layout").onclick = () => finishEdit(false);
 options.addEventListener("close", () => {
   pad.releaseAll();
+  $("settings").setAttribute("aria-expanded", "false");
+  if (layout.editing) {
+    $("settings").focus({ preventScroll: true });
+    return;
+  }
   if (resumeAfterOptions) window.EJS_emulator.play();
   resumeAfterOptions = false;
   if (started) $("game").focus({ preventScroll: true });
@@ -126,6 +193,7 @@ function fullChanged() {
     full ? "Salir de pantalla completa" : "Pantalla completa",
   );
   $("fs-label").textContent = full ? "Salir" : "Pantalla completa";
+  layout.refresh();
   if (!full) {
     try {
       screen.orientation?.unlock();
@@ -133,7 +201,7 @@ function fullChanged() {
   }
 }
 document.addEventListener("fullscreenchange", fullChanged);
-$("fullscreen").onclick = async () => {
+toolAction($("fullscreen"), async () => {
   try {
     if (document.fullscreenElement) {
       await document.exitFullscreen();
@@ -148,7 +216,7 @@ $("fullscreen").onclick = async () => {
   } catch {
     notice("El navegador no habilitó pantalla completa. Girá el teléfono para ampliar el juego.");
   }
-};
+});
 
 function status(message, failure = false) {
   $("overlay").hidden = false;

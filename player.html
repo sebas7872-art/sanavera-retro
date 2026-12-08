@@ -17,8 +17,18 @@
         >
         <div class="identity"><span id="console-name"></span><strong id="title"></strong></div>
         <div class="right-tools">
-          <button class="tool" id="settings" type="button" hidden aria-label="Opciones del mando">
-            <span class="menu-icon" aria-hidden="true"></span><span class="tool-text">Mando</span>
+          <button
+            class="tool"
+            id="settings"
+            type="button"
+            hidden
+            aria-label="Opciones del mando"
+            aria-haspopup="dialog"
+            aria-controls="options"
+            aria-expanded="false"
+          >
+            <span class="menu-icon" aria-hidden="true"></span
+            ><span class="tool-text" id="menu-label">Mando</span>
           </button>
           <button
             class="tool"
@@ -32,8 +42,14 @@
           </button>
         </div>
       </header>
+      <div id="layout-bounds" aria-hidden="true"></div>
       <section id="deck" hidden aria-label="Mando táctil">
-        <div class="stick" aria-label="Cruceta digital de ocho direcciones" role="group">
+        <div
+          class="stick"
+          data-control="stick"
+          aria-label="Cruceta digital de ocho direcciones"
+          role="group"
+        >
           <span data-dir="4">▲</span><span data-dir="5">▼</span><span data-dir="6">◀︎</span
           ><span data-dir="7">▶︎</span><i class="knob"></i>
         </div>
@@ -79,36 +95,44 @@
         </div>
       </section>
       <p id="notice" hidden role="status"></p>
-      <dialog id="options">
+      <dialog id="options" aria-labelledby="menu-title">
         <div class="card-heading">
-          <h2>Mando</h2>
+          <h2 id="menu-title">Mando</h2>
           <button type="button" id="close" class="dismiss" aria-label="Volver al juego">×</button>
         </div>
-        <p class="tip" id="tip"></p>
-        <label class="row"
-          >Mostrar controles táctiles<input type="checkbox" id="visible" checked
-        /></label>
-        <label class="row">Sonido<input type="checkbox" id="sound" checked /></label>
-        <label class="row" id="nes-extras" hidden
-          >Botones turbo y A+B<input type="checkbox" id="turbo"
-        /></label>
-        <div id="arcade-options" hidden>
+        <div id="play-options">
+          <button type="button" class="menu-action" id="move-buttons">Mover botones</button>
+          <p class="tip" id="tip"></p>
           <label class="row"
-            >Botones de acción<select id="count">
-              <option>2</option>
-              <option>3</option>
-              <option>4</option>
-              <option>6</option>
-            </select></label
-          >
-          <label class="row"
-            >Distribución<select id="map">
-              <option value="std">Clásica</option>
-              <option value="alt">Intercambiar 2 y 3</option>
-            </select></label
-          >
+            >Mostrar controles táctiles<input type="checkbox" id="visible" checked
+          /></label>
+          <label class="row">Sonido<input type="checkbox" id="sound" checked /></label>
+          <label class="row" id="nes-extras" hidden
+            >Botones turbo y A+B<input type="checkbox" id="turbo"
+          /></label>
+          <div id="arcade-options" hidden>
+            <label class="row"
+              >Botones de acción<select id="count">
+                <option>2</option>
+                <option>3</option>
+                <option>4</option>
+                <option>6</option>
+              </select></label
+            >
+            <label class="row"
+              >Distribución<select id="map">
+                <option value="std">Clásica</option>
+                <option value="alt">Intercambiar 2 y 3</option>
+              </select></label
+            >
+          </div>
+          <button type="button" class="primary" id="resume">Volver al juego</button>
         </div>
-        <button type="button" class="primary" id="resume">Volver al juego</button>
+        <div id="edit-options" hidden>
+          <button type="button" class="primary" id="save-layout">Guardar</button>
+          <button type="button" class="menu-action" id="reset-layout">Restablecer</button>
+          <button type="button" class="menu-action" id="discard-layout">Descartar cambios</button>
+        </div>
       </dialog>
     </main>
     <script type="module" src="./player/main.js"></script>
