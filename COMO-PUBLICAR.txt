@@ -1,0 +1,6 @@
+COMO PUBLICAR SANAVERA RETRO EN GITHUB PAGES
+
+No hace falta instalar nada. Estos archivos ya estan compilados.
+
+Los juegos salen de Internet Archive y el emulador se descarga de emulatorjs.org.
+Hace falta conexion a internet. No hay que instalar Node ni compilar nada.
